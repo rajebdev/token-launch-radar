@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/token-radar-01/rajebdev/token-launch-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 [![reward](https://make.fun/badge/token-radar-01/rajebdev/token-launch-radar/reward.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
-Peer-calibrated token launch radar ranking 178 pre-token DeFi protocols (40/40 watchlist plus 138 clean early-stage protocols below the $50M floor) using Empirical Bayes sector MCap/TVL multiples derived from 119 live-token peers in the sealed snapshot, paired with concrete chain-aware 6-step farm playbooks and an offline interactive terminal dashboard.
+Dual-CV empirical token launch radar (`dual-cv-v3`) accounting for all 758 DefiLlama snapshot protocols across 4 disjoint lanes (40/40 watchlist + 138 clean early-stage ranked, 416 live-token benchmarks, 164 rule-excluded). Fits Huber IRLS launch valuations and L2 Logistic peer token rates strictly from snapshot figures — every candidate term gated by two independent 5-fold cross-validation splits plus a noise control — paired with a runtime integrity strip, conformal P25–P75 bounds, and costed Net-$/Hr 6-step farm verdicts.
 
 ## Run it
 

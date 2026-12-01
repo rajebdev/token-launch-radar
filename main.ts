@@ -1,12 +1,8 @@
-// Token Launch Radar entrypoint (Node 22+, standard library only, offline & deterministic).
+// Token Launch Radar entrypoint (Node 22+, stdlib only, offline & deterministic).
 //
-// Reads the sealed snapshot from /input/snapshot.json (or --input <path>), calibrates empirical
-// category MCap/TVL multiples from live-token peers in the same snapshot, scores every pre-token
-// protocol, validates all gate invariants, writes /output/board.json and /output/data.js, copies
-// dashboard/ and screenshots/ into /output, and builds /output/dossier.json via vendor/makefun-board.ts.
-//
-// Local run:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../token-radar-01-kit/input/snapshot.json
+// Reads /input/snapshot.json, runs the shared Dual-CV Huber + Logistic engine (dashboard/engine.js),
+// validates all gate invariants and 758-protocol accounting, writes /output/board.json and /output/data.js,
+// copies dashboard/ and screenshots/ to /output, and builds /output/dossier.json via vendor/makefun-board.ts.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,9 +18,7 @@ const SAFE_FILENAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
 
 function readCliArg(flag: string, fallback: string): string {
   const exactIdx = process.argv.indexOf(`--${flag}`);
-  if (exactIdx >= 0 && exactIdx + 1 < process.argv.length) {
-    return process.argv[exactIdx + 1]!;
-  }
+  if (exactIdx >= 0 && exactIdx + 1 < process.argv.length) return process.argv[exactIdx + 1]!;
   const prefix = `--${flag}=`;
   const eq = process.argv.find((arg) => arg.startsWith(prefix));
   return eq !== undefined ? eq.slice(prefix.length) : fallback;
@@ -41,8 +35,7 @@ function copyDirectoryTree(srcDir: string, dstDir: string): string[] {
     const dstPath = join(dstDir, name);
     const st = statSync(srcPath);
     if (st.isDirectory()) {
-      const sub = copyDirectoryTree(srcPath, dstPath);
-      for (const s of sub) copied.push(`${name}/${s}`);
+      for (const s of copyDirectoryTree(srcPath, dstPath)) copied.push(`${name}/${s}`);
     } else if (st.isFile()) {
       copyFileSync(srcPath, dstPath);
       copied.push(name);
@@ -74,7 +67,6 @@ writeFileSync(join(outputDir, 'data.js'), serializeDataScript(dataset));
 
 const dashFiles = copyDirectoryTree(join(ROOT_DIR, 'dashboard'), join(outputDir, 'dashboard'));
 const shotFiles = copyDirectoryTree(join(ROOT_DIR, 'screenshots'), join(outputDir, 'screenshots'));
-
 if (shotFiles.length < 3 || shotFiles.length > 4) {
   process.stderr.write(`token-launch-radar: expected 3-4 screenshots, found ${shotFiles.length}\n`);
   process.exit(1);
@@ -93,7 +85,11 @@ const dossierBytes = buildDossier(outputDir, {
 });
 writeFileSync(join(outputDir, 'dossier.json'), dossierBytes);
 
+const ln = dataset.lanes;
 process.stdout.write(
-  `token-launch-radar: ${snapshot.protocols.length} snapshot protocols | ${dataset.watchlist_size}/${dataset.watchlist_size} watchlist + ${dataset.early_size} early = ${board.length} ranked | ${dataset.live_benchmarked} live peers (median ${dataset.calibration.global_median}x)\n` +
-    `token-launch-radar: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images), dossier.json (${dossierBytes.length} bytes)\n`,
+  `token-launch-radar (${dataset.model.version}): ${dataset.total_snapshot}/${dataset.total_snapshot} accounted ` +
+    `(${ln.watchlist} WL + ${ln.early} early + ${ln.excluded} excluded + ${ln.live} live) | ` +
+    `fit n=${dataset.model.live_fit_n}/${dataset.model.clean_fit_n} | noise_rejected=${dataset.model.noise_rejected}\n` +
+    `token-launch-radar: wrote board.json (${board.length} rows), data.js, dashboard/ (${dashFiles.length} files), ` +
+    `screenshots/ (${shotFiles.length} images), dossier.json (${dossierBytes.length} bytes)\n`,
 );
